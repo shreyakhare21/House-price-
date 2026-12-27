@@ -1,0 +1,43 @@
+{
+  "model": "Linear Regression",
+  "train_rows": 18402,
+  "test_rows": 4601,
+  "cv_r2": 0.7933,
+  "test_r2": 0.7877,
+  "test_mae_lakh": 31.6,
+  "test_error_pct": 21.9,
+  "within_25_pct": 55,
+  "baseline_error_pct": 48.8,
+  "price_min_lakh": 5,
+  "price_max_lakh": 4500,
+  "feature_importance": [
+    {
+      "feature": "location",
+      "r2_drop": 0.759
+    },
+    {
+      "feature": "area",
+      "r2_drop": 0.7207
+    },
+    {
+      "feature": "bhk",
+      "r2_drop": 0.0364
+    },
+    {
+      "feature": "listed_by",
+      "r2_drop": 0.0052
+    },
+    {
+      "feature": "sale",
+      "r2_drop": 0.0028
+    },
+    {
+      "feature": "status",
+      "r2_drop": 0.0004
+    },
+    {
+      "feature": "rera",
+      "r2_drop": 0.0002
+    }
+  ]
+}

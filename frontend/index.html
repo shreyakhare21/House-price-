@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India house price predictor</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..750&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sea:#edf3f3; --paper:#fff; --ink:#10343d; --soft:#4a666d; --line:#c9d8d9;
+  --poppy:#d9480f; --land:#fbfdfd; --bar:#2c737f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sea);color:var(--ink);font:400 1rem/1.5 Archivo,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 56px}
+header{max-width:62ch;margin-bottom:20px}
+h1{font-size:clamp(1.7rem,4vw,2.5rem);font-weight:700;font-stretch:85%;line-height:1.1;margin:0 0 8px;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:0;color:var(--soft)}
+h2{font-size:1.25rem;font-weight:650;font-stretch:90%;margin:0 0 4px}
+.note{color:var(--soft);font-size:.9rem;margin:0 0 16px;max-width:65ch}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;align-items:start}
+.map{position:relative;touch-action:manipulation}
+#map{display:block;width:100%;cursor:crosshair}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:.85rem;color:var(--soft)}
+.legend b{font-weight:600;color:var(--ink)}
+.legend div{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.legend i{width:11px;height:11px;border-radius:50%}
+.panel{background:var(--paper);border-radius:14px;padding:24px}
+.price{font-size:3.3rem;font-weight:720;font-stretch:80%;line-height:1;letter-spacing:-.02em;margin:2px 0 8px}
+.panel>p{margin:0;color:var(--soft);font-size:.92rem;min-height:4.4em}
+.panel>.lead{min-height:0;color:var(--ink);font-weight:600;font-size:1rem}
+form{margin-top:14px;display:grid;gap:13px}
+label{display:block;font-size:.92rem;font-weight:550}
+.row{display:flex;justify-content:space-between;gap:12px}
+output{font-weight:650}
+select,input[type=number]{width:100%;margin-top:4px;min-height:44px;padding:8px 10px;font:inherit;font-weight:450;color:inherit;background:#fff;border:1px solid #7b979c;border-radius:7px}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--bar);display:block}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+:focus-visible{outline:3px solid var(--poppy);outline-offset:2px}
+.error{color:#a32a05!important}
+.below{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:56px;margin-top:48px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th{text-align:left;font-weight:550;color:var(--soft);font-size:.88rem}
+th,td{padding:9px 14px 9px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td.num,th.num{text-align:right}
+th:last-child,td:last-child{padding-right:0}
+.wrap-ok{white-space:normal}
+.imp i{display:block;height:12px;background:var(--bar);border-radius:0 4px 4px 0;transition:width .25s}
+.imp{display:grid;grid-template-columns:auto 1fr auto;gap:10px 14px;align-items:center;font-size:.95rem;margin:0}
+.imp span:nth-child(3n){color:var(--soft)}
+footer{margin-top:44px;color:var(--soft);font-size:.88rem;max-width:75ch}
+@media(max-width:940px){.tool,.below{grid-template-columns:minmax(0,1fr)}.below{gap:40px}.map{max-width:560px}}
+@media(max-width:480px){.wrap{padding:20px 16px 40px}.panel{padding:20px 16px}.price{font-size:2.8rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.mapbar{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin-bottom:8px}
+.mapbar p{margin:0;font-weight:600}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--paper);border:1px solid #7b979c;border-radius:7px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{background:#dfeaea}
+[hidden]{display:none!important}
+#map{border-radius:10px}
+.hint{color:var(--soft);font-size:.9rem;margin:8px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>What would this home cost in India?</h1>
+  <p>Pick a city and describe the home. A linear regression model, trained on 18,000 Indian listings, estimates the price.</p>
+</header>
+
+<main>
+<section class="tool">
+  <div class="map">
+    <div class="mapbar"><p id="place">India</p><button type="button" id="back" hidden>Show all India</button></div>
+    <canvas id="map" role="img" aria-label="Map of India with listing locations coloured by price per square foot. City, latitude and longitude can also be set in the form."></canvas>
+    <div class="legend" id="legend"><b>Price per sq ft</b></div>
+    <p class="hint" id="hint"></p>
+  </div>
+
+  <div class="panel">
+    <p class="lead">Estimated price</p>
+    <div class="price" id="price" aria-live="polite">…</div>
+    <p id="detail"></p>
+    <form id="form">
+      <label>City<select id="city"></select></label>
+      <div class="pair">
+        <label>Latitude<input type="number" id="latitude" min="6.5" max="37.1" step="any"></label>
+        <label>Longitude<input type="number" id="longitude" min="68" max="97.5" step="any"></label>
+      </div>
+      <label><span class="row"><span>Area</span><output id="area_out"></output></span><input type="range" id="square_feet" min="200" max="6000" step="50" value="1000"></label>
+      <div class="pair">
+        <label>BHK<select id="bhk"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label>RERA approved<select id="rera"><option>No</option><option>Yes</option></select></label>
+      </div>
+      <div class="pair">
+        <label>Status<select id="status"><option>Ready to move</option><option>Under construction</option></select></label>
+        <label>Sale<select id="sale"><option>Resale</option><option>New</option></select></label>
+      </div>
+      <label>Listed by<select id="listed_by"><option>Owner</option><option>Dealer</option><option>Builder</option></select></label>
+    </form>
+  </div>
+</section>
+
+<section class="below">
+  <div>
+    <h2>How good is the model?</h2>
+    <p class="note" id="tablenote"></p>
+    <table><tbody id="rows"></tbody></table>
+  </div>
+  <div>
+    <h2>What matters most</h2>
+    <p class="note" id="impnote"></p>
+    <div class="imp" id="imp"></div>
+  </div>
+</section>
+</main>
+<footer>These are asking prices from a dataset published in 2020, so today's prices are likely to be different. It has no listings under Delhi, Hyderabad or Ahmedabad. Use the estimate to learn how the model works, not to buy or sell a home.</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = (n, d = 0) => n.toLocaleString('en-IN', {maximumFractionDigits: d, minimumFractionDigits: d});
+const inr = n => n >= 1e7 ? `₹${num(n/1e7, 2)} crore` : `₹${num(n/1e5, 1)} lakh`;
+const STEPS = [[3000,'#7fb3b8','Under ₹3,000'],[5000,'#4f939c','₹3,000 to ₹5,000'],[8000,'#2c737f','₹5,000 to ₹8,000'],[15000,'#155461','₹8,000 to ₹15,000'],[Infinity,'#073640','Over ₹15,000']];
+const TEXT = ['listed_by','status','sale','rera'];
+const NAMES = {latitude:'Latitude',longitude:'Longitude',square_feet:'Area',location:'Location',area:'Area',bhk:'BHK',listed_by:'Listed by',status:'Status',sale:'New or resale',rera:'RERA'};
+let meta, map, areaText = '', seq = 0, timer, base;
+
+for (const [,c,t] of STEPS) $('legend').insertAdjacentHTML('beforeend', `<div><i style="background:${c}"></i>${t}</div>`);
+const labels = () => $('area_out').textContent = num(+$('square_feet').value) + ' sq ft';
+
+async function api(path, body) {
+  let res;
+  try { res = await fetch(path, body && {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); }
+  catch { throw Error('Can\'t reach the API. Check that the backend is running, then change any value to retry.'); }
+  if (res.status === 422) {
+    const d = (await res.json()).detail[0];
+    throw Error(`${NAMES[d.loc.at(-1)] || d.loc.at(-1)}: ${d.msg.toLowerCase()}.`);
+  }
+  if (!res.ok) throw Error(`The API returned an error (${res.status}).`);
+  return res.json();
+}
+function fail(e) { $('price').textContent = 'No estimate'; $('detail').textContent = e.message; $('detail').className = 'error'; }
+
+/* Map: all of India, or a 90 km window around one city. */
+const INDIA = {w:67.6,e:97.9,s:6.3,n:37.4}, RATIO = (INDIA.n-INDIA.s)/((INDIA.e-INDIA.w)*Math.cos(22*Math.PI/180));
+let view = INDIA;
+const canvas = $('map'), ctx = canvas.getContext('2d');
+const xy = (lon,lat) => [(lon-view.w)/(view.e-view.w)*canvas.clientWidth, (view.n-lat)/(view.n-view.s)*canvas.clientHeight];
+function cityView(c) {
+  const h = 0.42*RATIO, w = 0.42/Math.cos(c.latitude*Math.PI/180);
+  return {w:c.longitude-w, e:c.longitude+w, s:c.latitude-h, n:c.latitude+h, city:c};
+}
+function draw() {
+  if (!map) return;
+  const w = canvas.clientWidth, h = w*RATIO, d = devicePixelRatio || 1;
+  canvas.style.height = h + 'px';
+  canvas.width = w*d; canvas.height = h*d; ctx.setTransform(d,0,0,d,0,0);
+  ctx.fillStyle = '#fbfdfd'; ctx.strokeStyle = '#9dbdc1'; ctx.lineWidth = 1;
+  for (const ring of map.outline) {
+    ctx.beginPath(); ring.forEach(p => ctx.lineTo(...xy(...p))); ctx.closePath(); ctx.fill();
+    if (!view.city) ctx.stroke();
+  }
+  const r = view.city ? 5 : Math.max(1.6, w/300);
+  for (const [lon,lat,rate] of map.places) {
+    const [x,y] = xy(lon,lat);
+    if (x < -9 || y < -9 || x > w+9 || y > h+9) continue;
+    ctx.beginPath(); ctx.arc(x,y,r,0,7);
+    ctx.fillStyle = STEPS.find(s => rate < s[0])[1]; ctx.fill();
+    if (view.city) { ctx.lineWidth = 1; ctx.strokeStyle = '#fbfdfd'; ctx.stroke(); }
+  }
+  if (!view.city) {
+    ctx.font = '600 13px Archivo, "Segoe UI", sans-serif'; ctx.lineJoin = 'round';
+    for (const [name,dx,align] of [['Mumbai',-9,'right'],['Bengaluru',-9,'right'],['Noida',9,'left'],['Kolkata',9,'left'],['Chennai',9,'left'],['Jaipur',-9,'right'],['Guwahati',9,'left'],['Nagpur',9,'left']]) {
+      const c = map.cities.find(c => c.name === name), [x,y] = xy(c.longitude,c.latitude);
+      ctx.textAlign = align; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(251,253,253,.9)';
+      ctx.strokeText(name,x+dx,y+4); ctx.fillStyle = '#10343d'; ctx.fillText(name,x+dx,y+4);
+    }
+  }
+  $('place').textContent = view.city ? `Around ${view.city.name}` : 'India';
+  $('back').hidden = !view.city;
+  $('hint').textContent = view.city ? 'Click to move the pin. This model mostly uses the city, so the exact spot changes the price only a little.' : 'Click near a city to zoom in.';
+  base = ctx.getImageData(0,0,canvas.width,canvas.height);
+  drawPin();
+}
+function drawPin() {
+  if (!base) return;
+  ctx.putImageData(base,0,0);
+  const [x,y] = xy(+$('longitude').value, +$('latitude').value);
+  ctx.beginPath(); ctx.arc(x,y,9,0,7); ctx.fillStyle = '#d9480f'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+}
+const nearest = (lon,lat) => map.cities.reduce((a,c) => {
+  const k = Math.hypot(c.latitude-lat, (c.longitude-lon)*Math.cos(lat*Math.PI/180));
+  return k < a.k ? {k,c} : a; }, {k:Infinity}).c;
+
+async function update() {
+  const mine = ++seq;
+  labels(); drawPin();
+  const home = {square_feet:+$('square_feet').value, bhk:+$('bhk').value};
+  for (const id of ['latitude','longitude']) home[id] = $(id).value === '' ? null : +$(id).value;
+  for (const id of TEXT) home[id] = $(id).value;
+  try {
+    const r = await api('/api/predict', home);
+    if (mine !== seq) return;
+    $('price').textContent = inr(r.price);
+    $('detail').className = '';
+    $('detail').textContent = `That is ₹${num(r.price/home.square_feet)} per sq ft. Half the time the model is within ${Math.round(r.typical_error_pct)}% of the listed price. ` + (r.nearest_listing_km > 15
+      ? `The closest listing is ${num(r.nearest_listing_km)} km away, so treat this as a rough guess.` : areaText);
+  } catch (e) { if (mine === seq) fail(e); }
+}
+async function moveTo() {
+  const mine = ++seq;
+  drawPin();
+  try {
+    const a = await api(`/api/area?latitude=${$('latitude').value}&longitude=${$('longitude').value}`);
+    if (mine !== seq) return;
+    $('city').value = a.nearest_city;
+    areaText = `Listings nearby: about ₹${num(a.median_price_per_sqft)} per sq ft.`;
+    update();
+  } catch (e) { if (mine === seq) fail(e); }
+}
+function goToCity(c) {
+  $('latitude').value = c.latitude; $('longitude').value = c.longitude; $('city').value = c.name;
+  view = cityView(c); draw(); moveTo();
+}
+
+canvas.addEventListener('click', e => {
+  if (!map) return;
+  const b = canvas.getBoundingClientRect();
+  const lon = view.w+(e.clientX-b.left)/b.width*(view.e-view.w), lat = view.n-(e.clientY-b.top)/b.height*(view.n-view.s);
+  if (!view.city) return goToCity(nearest(lon,lat));
+  $('longitude').value = lon.toFixed(4); $('latitude').value = lat.toFixed(4);
+  moveTo();
+});
+$('back').addEventListener('click', () => { view = INDIA; draw(); });
+$('city').addEventListener('change', () => goToCity(map.cities.find(c => c.name === $('city').value)));
+$('square_feet').addEventListener('input', () => { labels(); clearTimeout(timer); timer = setTimeout(update, 120); });
+for (const id of ['bhk',...TEXT]) $(id).addEventListener('change', update);
+for (const id of ['latitude','longitude']) $(id).addEventListener('change', () => {
+  if ($('latitude').checkValidity() && $('longitude').checkValidity() && view.city) view = cityView({name:nearest(+$('longitude').value,+$('latitude').value).name, latitude:+$('latitude').value, longitude:+$('longitude').value});
+  draw(); moveTo();
+});
+$('form').addEventListener('submit', e => e.preventDefault());
+let lastW = 0;
+new ResizeObserver(() => { if (canvas.clientWidth !== lastW) { lastW = canvas.clientWidth; draw(); } }).observe(canvas);
+
+(async () => {
+  try {
+    [meta, map] = await Promise.all([api('/api/model'), api('/api/map')]);
+    $('city').innerHTML = map.cities.map(c => c.name).sort().map(n => `<option>${n}</option>`).join('');
+    $('tablenote').textContent = `Checked on ${num(meta.test_rows)} listings the model never saw during training.`;
+    $('rows').innerHTML = [
+      ['Typical error (half the estimates are closer)', meta.test_error_pct.toFixed(1) + '%'],
+      ['Typical error if you always guess the middle price', meta.baseline_error_pct.toFixed(1) + '%'],
+      ['Estimates within 25% of the listed price', meta.within_25_pct + ' in 100'],
+      ['R², the share of price differences explained', meta.test_r2.toFixed(2)],
+    ].map(([k,v]) => `<tr><td class="wrap-ok">${k}</td><td class="num"><b>${v}</b></td></tr>`).join('');
+    const top = meta.feature_importance[0].r2_drop;
+    $('impnote').textContent = `How much R² falls when one input is shuffled.`;
+    $('imp').innerHTML = meta.feature_importance.map(f => `<span>${NAMES[f.feature]}</span><i style="width:${Math.max(0,f.r2_drop)/top*100}%"></i><span>${f.r2_drop.toFixed(f.r2_drop < .01 ? 3 : 2)}</span>`).join('');
+    const c = map.cities.find(c => c.name === 'Mumbai');
+    $('latitude').value = c.latitude; $('longitude').value = c.longitude;
+    draw(); moveTo();
+  } catch (e) { fail(e); }
+})();
+</script>
+</body>
+</html>

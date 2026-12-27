@@ -1,0 +1,725 @@
+{
+  "info": {
+    "name": "India House Price API (R)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "mumbai_price",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Info",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('linear regression is loaded', () => pm.expect(r.model).to.eql('Linear Regression'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Model scores",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('beats guessing the median', () => pm.expect(r.test_error_pct).to.be.below(r.baseline_error_pct));",
+                  "pm.test('has 7 importance values', () => pm.expect(r.feature_importance).to.have.lengthOf(7));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/model",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "model"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Map data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('has outline, cities and places', () => { pm.expect(r.outline.length).to.be.above(1); pm.expect(r.cities).to.have.lengthOf(63); pm.expect(r.places.length).to.be.above(2000); });",
+                  "pm.test('every place is inside India\\'s box', () => r.places.forEach(p => { pm.expect(p[0]).to.be.within(68, 97.5); pm.expect(p[1]).to.be.within(6.5, 37.1); }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/map",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "map"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Area around Andheri, Mumbai",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('nearest city is Mumbai', () => pm.expect(r.nearest_city).to.eql('Mumbai'));",
+                  "pm.test('has a price per sq ft', () => pm.expect(r.median_price_per_sqft).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/area?latitude=19.1197&longitude=72.8464",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "area"
+              ],
+              "query": [
+                {
+                  "key": "latitude",
+                  "value": "19.1197"
+                },
+                {
+                  "key": "longitude",
+                  "value": "72.8464"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Predictions",
+      "item": [
+        {
+          "name": "Predict: 2 BHK in Mumbai",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('uses linear regression', () => pm.expect(r.model).to.eql('Linear Regression'));",
+                  "pm.test('price is inside the data range', () => pm.expect(r.price_lakh).to.be.within(5, 4500));",
+                  "pm.test('rupees and lakh agree', () => pm.expect(r.price / 100000).to.be.closeTo(r.price_lakh, 0.011));",
+                  "pm.test('answers in under 1 second', () => pm.expect(pm.response.responseTime).to.be.below(1000));",
+                  "pm.collectionVariables.set('mumbai_price', r.price);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.1197,\n  \"longitude\": 72.8464,\n  \"square_feet\": 1000,\n  \"bhk\": 2,\n  \"listed_by\": \"Owner\",\n  \"status\": \"Ready to move\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Smaller home costs less",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('500 sq ft is cheaper than 1000 sq ft', () => pm.expect(r.price).to.be.below(Number(pm.collectionVariables.get('mumbai_price'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.1197,\n  \"longitude\": 72.8464,\n  \"square_feet\": 500,\n  \"bhk\": 1,\n  \"listed_by\": \"Owner\",\n  \"status\": \"Ready to move\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Same home in Jaipur costs less",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('nearest city is Jaipur', () => pm.expect(r.nearest_city).to.eql('Jaipur'));",
+                  "pm.test('Jaipur is cheaper than Mumbai', () => pm.expect(r.price).to.be.below(Number(pm.collectionVariables.get('mumbai_price'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 26.9196,\n  \"longitude\": 75.7878,\n  \"square_feet\": 1000,\n  \"bhk\": 2,\n  \"listed_by\": \"Owner\",\n  \"status\": \"Ready to move\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Only the required fields",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('gives a price', () => pm.expect(r.price).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.1197,\n  \"longitude\": 72.8464,\n  \"square_feet\": 1000,\n  \"bhk\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bad input",
+      "item": [
+        {
+          "name": "Missing area",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "const r = pm.response.json();",
+                  "pm.test('error points at square_feet', () => pm.expect(r.detail.some(d => d.loc.includes('square_feet'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.1197,\n  \"longitude\": 72.8464,\n  \"bhk\": 2,\n  \"listed_by\": \"Owner\",\n  \"status\": \"Ready to move\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Location outside India",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "const r = pm.response.json();",
+                  "pm.test('error points at latitude', () => pm.expect(r.detail.some(d => d.loc.includes('latitude'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 51.5,\n  \"longitude\": 72.8464,\n  \"square_feet\": 1000,\n  \"bhk\": 2,\n  \"listed_by\": \"Owner\",\n  \"status\": \"Ready to move\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Text instead of a number",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "const r = pm.response.json();",
+                  "pm.test('error points at bhk', () => pm.expect(r.detail.some(d => d.loc.includes('bhk'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.1197,\n  \"longitude\": 72.8464,\n  \"square_feet\": 1000,\n  \"bhk\": \"two\",\n  \"listed_by\": \"Owner\",\n  \"status\": \"Ready to move\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Area too large",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "const r = pm.response.json();",
+                  "pm.test('error points at square_feet', () => pm.expect(r.detail.some(d => d.loc.includes('square_feet'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.1197,\n  \"longitude\": 72.8464,\n  \"square_feet\": 50000,\n  \"bhk\": 2,\n  \"listed_by\": \"Owner\",\n  \"status\": \"Ready to move\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unknown status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "const r = pm.response.json();",
+                  "pm.test('error points at status', () => pm.expect(r.detail.some(d => d.loc.includes('status'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.1197,\n  \"longitude\": 72.8464,\n  \"square_feet\": 1000,\n  \"bhk\": 2,\n  \"listed_by\": \"Owner\",\n  \"status\": \"Haunted\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Choosing a model is not allowed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "const r = pm.response.json();",
+                  "pm.test('error points at model', () => pm.expect(r.detail.some(d => d.loc.includes('model'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.1197,\n  \"longitude\": 72.8464,\n  \"square_feet\": 1000,\n  \"bhk\": 2,\n  \"listed_by\": \"Owner\",\n  \"status\": \"Ready to move\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\",\n  \"model\": \"magic\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unknown field",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));",
+                  "const r = pm.response.json();",
+                  "pm.test('error points at bathrooms', () => pm.expect(r.detail.some(d => d.loc.includes('bathrooms'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 19.1197,\n  \"longitude\": 72.8464,\n  \"square_feet\": 1000,\n  \"bhk\": 2,\n  \"listed_by\": \"Owner\",\n  \"status\": \"Ready to move\",\n  \"sale\": \"Resale\",\n  \"rera\": \"No\",\n  \"bathrooms\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Broken JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ not json",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Wrong method",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "predict"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
